@@ -1,6 +1,5 @@
 {
   "pending": [
-    "matsuge-curl-c-j",
     "eyebrow-hajimete",
     "matsuge-perm-itai",
     "mayu-tint",
@@ -177,6 +176,13 @@
       "date": "2026-11-09",
       "time": "11:00",
       "publishedAt": "2026-11-08T23:19:30.864Z"
+    },
+    {
+      "slug": "matsuge-curl-c-j",
+      "title": "CカールとJカールの違い｜まつ毛パーマのカール選び",
+      "date": "2026-11-16",
+      "time": "11:00",
+      "publishedAt": "2026-11-15T23:39:46.740Z"
     }
   ]
 }

@@ -19,11 +19,54 @@
     "action": "カウンセリング予約・公式LINE登録"
   },
   "h2Sections": [
-    { "heading": "カールの種類が多くて、どれを選べばいいか分からない", "pasonaStep": "P", "h3Headings": [], "keyPoints": ["J/C/CCなどカールの種類が多い", "カールの強さで印象が大きく変わる"] },
-    { "heading": "「どれが似合うの？」というご相談、とても多いんです", "pasonaStep": "A", "h3Headings": [], "keyPoints": ["人気のカールが似合うとは限らない", "なりたい雰囲気から提案する"] },
-    { "heading": "JカールとCカール、印象はこんなに違う", "pasonaStep": "S", "h3Headings": [], "keyPoints": ["Jカールは自然でやわらかい", "Cカールは根元から立ち上げ華やか", "CCカールは中間"] },
-    { "heading": "なりたい印象から選ぶ、自分に合うカールの見つけ方", "pasonaStep": "S", "h3Headings": [], "keyPoints": ["ナチュラル派はJカール", "ぱっちり派はCカール", "目の形やまつ毛の状態も考慮"] },
-    { "heading": "KATEstageLASH蒲田西口店のまつ毛パーマの特徴", "pasonaStep": "A", "h3Headings": [], "keyPoints": ["目元に合わせたカール設計", "自まつ毛にやさしい施術", "ホームケアまで提案"] }
+    {
+      "heading": "カールの種類が多くて、どれを選べばいいか分からない",
+      "pasonaStep": "P",
+      "h3Headings": [],
+      "keyPoints": [
+        "J/C/CCなどカールの種類が多い",
+        "カールの強さで印象が大きく変わる"
+      ]
+    },
+    {
+      "heading": "「どれが似合うの？」というご相談、とても多いんです",
+      "pasonaStep": "A",
+      "h3Headings": [],
+      "keyPoints": [
+        "人気のカールが似合うとは限らない",
+        "なりたい雰囲気から提案する"
+      ]
+    },
+    {
+      "heading": "JカールとCカール、印象はこんなに違う",
+      "pasonaStep": "S",
+      "h3Headings": [],
+      "keyPoints": [
+        "Jカールは自然でやわらかい",
+        "Cカールは根元から立ち上げ華やか",
+        "CCカールは中間"
+      ]
+    },
+    {
+      "heading": "なりたい印象から選ぶ、自分に合うカールの見つけ方",
+      "pasonaStep": "S",
+      "h3Headings": [],
+      "keyPoints": [
+        "ナチュラル派はJカール",
+        "ぱっちり派はCカール",
+        "目の形やまつ毛の状態も考慮"
+      ]
+    },
+    {
+      "heading": "KATEstageLASH蒲田西口店のまつ毛パーマの特徴",
+      "pasonaStep": "A",
+      "h3Headings": [],
+      "keyPoints": [
+        "目元に合わせたカール設計",
+        "自まつ毛にやさしい施術",
+        "ホームケアまで提案"
+      ]
+    }
   ],
   "imagePrompts": {
     "1": "cover: タイトル表紙",
@@ -43,9 +86,14 @@
     "自まつ毛にやさしい施術",
     "ホームケアまでアドバイス"
   ],
-  "tags": ["まつ毛パーマ", "Cカール", "Jカール", "カール"],
+  "tags": [
+    "まつ毛パーマ",
+    "Cカール",
+    "Jカール",
+    "カール"
+  ],
   "targetWordCount": 4000,
-  "publishDate": "",
+  "publishDate": "2026-11-16",
   "publishTime": "11:00",
   "eeatInsertionPoints": [
     "Affinityでカウンセリングの現場経験をスタッフボイスで補強",
