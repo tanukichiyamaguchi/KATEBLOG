@@ -1,6 +1,5 @@
 {
   "pending": [
-    "eyebrow-hajimete",
     "matsuge-perm-itai",
     "mayu-tint",
     "matsuge-perm-muiteru",
@@ -183,6 +182,13 @@
       "date": "2026-11-16",
       "time": "11:00",
       "publishedAt": "2026-11-15T23:39:46.740Z"
+    },
+    {
+      "slug": "eyebrow-hajimete",
+      "title": "眉毛サロンは初めてでも安心｜当日の流れと準備",
+      "date": "2026-11-23",
+      "time": "11:00",
+      "publishedAt": "2026-11-23T00:32:34.583Z"
     }
   ]
 }
