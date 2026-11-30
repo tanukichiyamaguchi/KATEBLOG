@@ -1,6 +1,5 @@
 {
   "pending": [
-    "matsuge-perm-itai",
     "mayu-tint",
     "matsuge-perm-muiteru",
     "heikoumayu",
@@ -189,6 +188,13 @@
       "date": "2026-11-23",
       "time": "11:00",
       "publishedAt": "2026-11-23T00:32:34.583Z"
+    },
+    {
+      "slug": "matsuge-perm-itai",
+      "title": "まつ毛パーマは痛い？しみる？不安をやさしく解説",
+      "date": "2026-11-30",
+      "time": "11:00",
+      "publishedAt": "2026-11-30T01:43:26.845Z"
     }
   ]
 }
