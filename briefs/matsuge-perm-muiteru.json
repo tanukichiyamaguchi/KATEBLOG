@@ -19,20 +19,64 @@
     "action": "カウンセリング予約・公式LINE登録"
   },
   "h2Sections": [
-    { "heading": "まつ毛パーマが自分に向いているか迷っていませんか？", "pasonaStep": "P", "h3Headings": [], "keyPoints": ["自分に合うか分からない", "迷って踏み出せない"] },
-    { "heading": "「私には向いていないかも」というご相談、多いんです", "pasonaStep": "A", "h3Headings": [], "keyPoints": ["まつ毛が少ないという相談が多い", "見せてもらうと十分かけられることも"] },
-    { "heading": "まつ毛パーマが向いている人の特徴", "pasonaStep": "S", "h3Headings": [], "keyPoints": ["下向きまつ毛", "時短希望", "すっぴん重視"] },
-    { "heading": "向いているか迷ったときのチェックと相談のすすめ", "pasonaStep": "S", "h3Headings": [], "keyPoints": ["悩みを書き出す", "なりたい印象を決める", "カウンセリングで相談", "中間CTA"] },
-    { "heading": "KATEstageLASH蒲田西口店のまつ毛パーマの特徴", "pasonaStep": "A", "h3Headings": [], "keyPoints": ["なりたい印象に合わせた設計", "自まつ毛にやさしい施術", "ホームケア提案"] }
+    {
+      "heading": "まつ毛パーマが自分に向いているか迷っていませんか？",
+      "pasonaStep": "P",
+      "h3Headings": [],
+      "keyPoints": [
+        "自分に合うか分からない",
+        "迷って踏み出せない"
+      ]
+    },
+    {
+      "heading": "「私には向いていないかも」というご相談、多いんです",
+      "pasonaStep": "A",
+      "h3Headings": [],
+      "keyPoints": [
+        "まつ毛が少ないという相談が多い",
+        "見せてもらうと十分かけられることも"
+      ]
+    },
+    {
+      "heading": "まつ毛パーマが向いている人の特徴",
+      "pasonaStep": "S",
+      "h3Headings": [],
+      "keyPoints": [
+        "下向きまつ毛",
+        "時短希望",
+        "すっぴん重視"
+      ]
+    },
+    {
+      "heading": "向いているか迷ったときのチェックと相談のすすめ",
+      "pasonaStep": "S",
+      "h3Headings": [],
+      "keyPoints": [
+        "悩みを書き出す",
+        "なりたい印象を決める",
+        "カウンセリングで相談",
+        "中間CTA"
+      ]
+    },
+    {
+      "heading": "KATEstageLASH蒲田西口店のまつ毛パーマの特徴",
+      "pasonaStep": "A",
+      "h3Headings": [],
+      "keyPoints": [
+        "なりたい印象に合わせた設計",
+        "自まつ毛にやさしい施術",
+        "ホームケア提案"
+      ]
+    }
   ],
   "imagePrompts": {
-    "style": "soft pastel tones, bright and clean Japanese beauty salon",
     "1": "cover: タイトル表紙",
     "2": "checklist: こんな方は向いています",
     "3": "cards: 向いている方の3つの傾向",
     "4": "point: 迷ったらカウンセリングが近道",
     "5": "steps: 迷ったときの3ステップ",
-    "6": "cards: KATEstageLASH蒲田西口店の特徴"
+    "6": "cards: KATEstageLASH蒲田西口店の特徴",
+    "style": "soft pastel tones, bright and clean Japanese beauty salon"
   },
   "faqTopics": [
     "まつ毛パーマが向いているのはどんな人ですか？",
@@ -45,9 +89,14 @@
     "自まつ毛にやさしい施術",
     "ホームケアまでアドバイス"
   ],
-  "tags": ["まつ毛パーマ", "向いてる人", "カール", "目元"],
+  "tags": [
+    "まつ毛パーマ",
+    "向いてる人",
+    "カール",
+    "目元"
+  ],
   "targetWordCount": 4000,
-  "publishDate": "",
+  "publishDate": "2026-12-14",
   "publishTime": "11:00",
   "eeatInsertionPoints": [
     "Affinityで「見せてもらうと十分かけられる」現場知見を挿入",

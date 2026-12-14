@@ -1,6 +1,5 @@
 {
   "pending": [
-    "matsuge-perm-muiteru",
     "heikoumayu",
     "matsuge-perm-contact",
     "eyebrow-pencil-powder",
@@ -201,6 +200,13 @@
       "date": "2026-12-07",
       "time": "11:00",
       "publishedAt": "2026-12-07T01:39:13.277Z"
+    },
+    {
+      "slug": "matsuge-perm-muiteru",
+      "title": "まつ毛パーマが向いている人｜迷っている方へのヒント",
+      "date": "2026-12-14",
+      "time": "11:00",
+      "publishedAt": "2026-12-14T08:50:02.961Z"
     }
   ]
 }
