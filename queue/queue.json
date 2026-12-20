@@ -1,6 +1,5 @@
 {
   "pending": [
-    "heikoumayu",
     "matsuge-perm-contact",
     "eyebrow-pencil-powder",
     "matsuge-perm-ryokin",
@@ -207,6 +206,13 @@
       "date": "2026-12-14",
       "time": "11:00",
       "publishedAt": "2026-12-14T08:50:02.961Z"
+    },
+    {
+      "slug": "heikoumayu",
+      "title": "平行眉の作り方｜やわらかく今っぽい眉に",
+      "date": "2026-12-21",
+      "time": "11:00",
+      "publishedAt": "2026-12-20T22:58:47.480Z"
     }
   ]
 }
