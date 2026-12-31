@@ -311,6 +311,40 @@ add_action('wp_head', function() {
     }
 });
 
+// トップページの「よくあるご質問」（テーマオプションのフリースペース）を、質問と答えの構造化データにする。
+// 画面に出ている文をそのまま読むので、画面と構造化データが食い違わない
+function kateblog_front_faq_items() {
+    $opt = get_option('dp_options');
+    $blocks = is_array($opt) && isset($opt['contents_builder']) && is_array($opt['contents_builder']) ? $opt['contents_builder'] : array();
+    $items = array();
+    foreach ($blocks as $block) {
+        if (!is_array($block) || empty($block['free_space']) || !is_string($block['free_space'])) continue;
+        if (array_key_exists('show_content', $block) && !$block['show_content']) continue; // 表示しない設定のブロック
+        preg_match_all('/<h3 class="title">\s*Q[.．]\s*(.*?)<\/h3>.*?<p class="desc">\s*A[.．]\s*(.*?)<\/p>/su', $block['free_space'], $m, PREG_SET_ORDER);
+        foreach ($m as $x) {
+            $q = trim(wp_strip_all_tags($x[1]));
+            $a = trim(wp_strip_all_tags($x[2]));
+            if ($q !== '' && $a !== '') $items[] = array('q' => $q, 'a' => $a);
+        }
+    }
+    return $items;
+}
+
+add_action('wp_head', function() {
+    if (!is_front_page()) return;
+    $entities = array();
+    foreach (kateblog_front_faq_items() as $item) {
+        $entities[] = array(
+            '@type' => 'Question',
+            'name' => $item['q'],
+            'acceptedAnswer' => array('@type' => 'Answer', 'text' => $item['a']),
+        );
+    }
+    if (!$entities) return;
+    $data = array('@context' => 'https://schema.org', '@type' => 'FAQPage', '@id' => home_url('/#faq'), 'inLanguage' => 'ja', 'mainEntity' => $entities);
+    echo '<script type="application/ld+json">' . wp_json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . "</script>\n";
+});
+
 // 記事の説明文。AIOSEO は本文の最初の数十文字を使っていたので、記事に付けた説明文に替える
 add_filter('aioseo_description', function($description) {
     if (!is_singular('blog')) return $description;
