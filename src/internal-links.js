@@ -175,8 +175,8 @@ function applyInternalLinks(html, targetSlug, opts = {}) {
   const relatedSlugs = new Set(related(targetSlug, { corpus, cutoff, max: 8 }).map(r => r.slug));
 
   // 末尾CTA（公式LINE導入文）の直前で本文/末尾を分割
-  const anchor = '<p>KATEstageLASH蒲田西口店の公式LINEでは';
-  let idx = html.indexOf(anchor);
+  // 店名の表記を直す前の原稿（KATEstageLASH）も同じ場所で分ける
+  let idx = html.search(/<p>(?:ケイトステージラッシュ|KATEstageLASH)蒲田西口店の公式LINEでは/);
   if (idx === -1) {
     const f = html.indexOf('<script type="application/ld+json">');
     idx = f === -1 ? html.length : f;

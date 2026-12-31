@@ -30,12 +30,16 @@ function esc(s) {
 // 日本語向けの素朴な折り返し（おおよそ1文字=font-size幅で計算）
 function wrap(text, maxChars) {
   const out = [];
-  let cur = '';
-  for (const ch of String(text)) {
-    cur += ch;
-    if ([...cur].length >= maxChars) { out.push(cur); cur = ''; }
+  // 1行に入らない時は、空白で先に分ける（「8,」「800円」のように数字の途中で切らない）
+  const parts = [...String(text)].length > maxChars ? String(text).split(/\s+/) : [String(text)];
+  for (const part of parts) {
+    let cur = '';
+    for (const ch of part) {
+      cur += ch;
+      if ([...cur].length >= maxChars) { out.push(cur); cur = ''; }
+    }
+    if (cur) out.push(cur);
   }
-  if (cur) out.push(cur);
   return out;
 }
 
@@ -54,7 +58,7 @@ function bg() {
 }
 
 function footer() {
-  return `<text x="${W - 60}" y="${H - 28}" font-family="${font()}" font-size="22" fill="${SUB}" text-anchor="end">KATEstageLASH蒲田西口店</text>`;
+  return `<text x="${W - 60}" y="${H - 28}" font-family="${font()}" font-size="22" fill="${SUB}" text-anchor="end">ケイトステージラッシュ蒲田西口店</text>`;
 }
 
 function titleBlock(title) {
@@ -235,7 +239,7 @@ function coverSVG(spec) {
       <text x="${cx}" y="${y}" font-family="${font()}" font-size="${size}" fill="${INK}" text-anchor="middle" font-weight="700">${esc(ln)}</text>`;
   }).join('');
 
-  const cat = spec.category || 'KATEstageLASH';
+  const cat = spec.category || 'ケイトステージラッシュ';
 
   return `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">
   <defs>
@@ -271,7 +275,7 @@ function coverSVG(spec) {
   <rect x="${cardX + 12}" y="${cardY + 12}" width="${cardW - 24}" height="${cardH - 24}" rx="20" fill="none" stroke="${ACCENT}" stroke-width="2.5" stroke-dasharray="2 10" stroke-linecap="round" opacity="0.7" filter="url(#rough)"/>
   ${titleLines}
 
-  <text x="${W / 2}" y="${cardY + cardH + 44}" font-family="${font()}" font-size="24" fill="#8a6f57" text-anchor="middle">アイブロウ・まつ毛専門サロン｜蒲田駅西口</text>
+  <text x="${W / 2}" y="${cardY + cardH + 44}" font-family="${font()}" font-size="24" fill="#8a6f57" text-anchor="middle">まつ毛パーマと眉毛の専門サロン｜蒲田駅西口</text>
 </svg>`;
 }
 

@@ -32,6 +32,15 @@ const LEGAL_PATTERNS = [
   { pattern: /確実に(効果|治|改善)/g, label: '景品表示法違反の可能性（「確実に」）' },
 ];
 
+// お店の決まり（config/shiji.md「検索とAIに見つけてもらうための決まり」）
+const SHOP_PATTERNS = [
+  { pattern: /KATE\s?stage\s?LASH/gi, label: '店名の表記（「ケイトステージラッシュ蒲田西口店」にそろえる）' },
+  { pattern: /パリジェンヌラッシュリフト/g, label: 'メニュー名（「パリジェンヌ」とだけ書く）' },
+  { pattern: /」と(?:おっしゃって|言って)いただけ|というお声を(?:多く|たくさん)|とのお声をいただいて|」と笑顔(?:に|で)/g, label: '確かめられないお客様の声' },
+  { pattern: /豊富な(?:施術)?(?:実績|経験)/g, label: '確かめられない実績' },
+  { pattern: /約?[\d.]+倍(?:長持ち|の持ち|持続)|持続力\s?No\.?\s?1|他店の約?[\d.]+倍|約(?:50|37)日/g, label: '持ちのくらべ方（「4〜6週間が目安」だけを書く）' },
+];
+
 function extractUrls(html) {
   const urlRegex = /href="(https?:\/\/[^"]+)"/gi;
   const urls = [];
@@ -59,6 +68,17 @@ function checkForbiddenPatterns(html) {
     while ((match = regex.exec(html)) !== null) {
       issues.push({ type: 'matsueku', label, match: match[0], index: match.index });
     }
+  }
+
+  // 画像づくりの指示（IMG_...）は、もう作ってある画像に合わせて残すので見ない
+  const text = html.replace(/<!--\s*IMG_[\s\S]*?-->/g, '');
+  for (const { pattern, label } of SHOP_PATTERNS) {
+    for (const match of text.matchAll(pattern)) {
+      issues.push({ type: 'shop', label, match: match[0], index: match.index });
+    }
+  }
+  if (!/<!--\s*ANSWER:\s*\S/.test(html)) {
+    issues.push({ type: 'shop', label: '先に出す答え（<!-- ANSWER: ... -->）がない', match: '', index: 0 });
   }
 
   for (const { pattern, label } of LEGAL_PATTERNS) {
