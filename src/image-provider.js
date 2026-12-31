@@ -67,7 +67,7 @@ function detectCoverCategory(title) {
   if (/アイブロウ|眉/.test(t)) return 'アイブロウ';
   if (/美容液|トリートメント|ケア/.test(t)) return 'まつ毛ケア';
   if (/蒲田|大田区/.test(t)) return '蒲田・大田区';
-  return 'KATEstageLASH';
+  return 'ケイトステージラッシュ';
 }
 
 async function generateImages(htmlContent, articleTitle, outputDir, opts = {}) {

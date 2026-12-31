@@ -2,8 +2,8 @@
 /**
  * Plugin Name: KATEBLOG Importer
  * Description: GitHubリポジトリから記事HTMLを取得してWordPressに自動投稿するプラグイン
- * Version: 3.8.0
- * Author: KATEstageLASH
+ * Version: 3.9.0
+ * Author: ケイトステージラッシュ蒲田西口店
  */
 
 if (!defined('ABSPATH')) exit;
@@ -15,7 +15,7 @@ add_filter('pre_set_site_transient_update_plugins', function($transient) {
     if (empty($transient->checked)) return $transient;
 
     $plugin_slug = plugin_basename(__FILE__);
-    $current_version = '3.8.0';
+    $current_version = '3.9.0';
 
     // GitHubから最新バージョンを確認
     $repo = get_option('kateblog_github_repo', 'tanukichiyamaguchi/KATEBLOG');
@@ -54,8 +54,8 @@ add_filter('plugins_api', function($result, $action, $args) {
     return (object) array(
         'name'          => 'KATEBLOG Importer',
         'slug'          => 'kateblog-importer',
-        'version'       => '3.0.0',
-        'author'        => 'KATEstageLASH',
+        'version'       => '3.9.0',
+        'author'        => 'ケイトステージラッシュ蒲田西口店',
         'homepage'      => 'https://github.com/tanukichiyamaguchi/KATEBLOG',
         'sections'      => array('description' => 'GitHubリポジトリから記事を自動インポートするプラグイン'),
     );
@@ -103,10 +103,11 @@ function kateblog_auto_import() {
         set_time_limit(600); // 10分
     }
 
-    $files = kateblog_fetch_github_files();
-    if (isset($files['error']) || empty($files)) return;
+    kateblog_refresh_salon();
+    $log = kateblog_apply_updates();
 
-    $log = array();
+    $files = kateblog_fetch_github_files();
+    if (isset($files['error']) || empty($files)) $files = array();
 
     foreach ($files as $file) {
         $filename = $file['name'];
@@ -183,16 +184,281 @@ function kateblog_fetch_brief($slug) {
 }
 
 // ========================================
-// FAQ JSON-LD をフロントエンドの<head>で出力
+// 記事ページの表示: 先に答え・よくある質問・お店の情報・構造化データ
+//   ・質問と答えは、記事HTMLの FAQ（JSON-LD）から作る。画面に出すものと構造化データが必ず同じになる
+//   ・お店の情報は salon.json の "display"。GitHub で直すと、1時間以内に全部の記事に反映される
 // ========================================
-add_action('wp_head', function() {
-    if (is_singular('post')) {
-        $jsonld = get_post_meta(get_the_ID(), '_kateblog_faq_jsonld', true);
-        if ($jsonld) {
-            echo '<script type="application/ld+json">' . $jsonld . '</script>' . "\n";
+
+// GitHub の JSON を読む（読めない時は null）
+function kateblog_fetch_json($path) {
+    $repo = get_option('kateblog_github_repo', 'tanukichiyamaguchi/KATEBLOG');
+    $branch = get_option('kateblog_github_branch', 'claude/blog-automation-system-YsyOB');
+    $body = kateblog_fetch_file_content("https://raw.githubusercontent.com/{$repo}/{$branch}/{$path}");
+    $data = $body ? json_decode($body, true) : null;
+    return is_array($data) ? $data : null;
+}
+
+// お店の情報を取り込む。読めない時や形が違う時は、前回の内容を残す
+function kateblog_refresh_salon() {
+    $salon = kateblog_fetch_json('salon.json');
+    if (!empty($salon['display']['name']) && !empty($salon['display']['rows'])) {
+        update_option('kateblog_salon_display', $salon['display'], false);
+    }
+}
+
+// 記事の質問と答え（array(array('q' => 質問, 'a' => 答え), ...)）
+function kateblog_faq_items($post_id) {
+    $data = json_decode((string) get_post_meta($post_id, '_kateblog_faq_jsonld', true), true);
+    $items = array();
+    foreach (isset($data['mainEntity']) ? (array) $data['mainEntity'] : array() as $entity) {
+        $q = isset($entity['name']) ? trim(wp_strip_all_tags($entity['name'])) : '';
+        $a = isset($entity['acceptedAnswer']['text']) ? trim(wp_strip_all_tags($entity['acceptedAnswer']['text'])) : '';
+        if ($q !== '' && $a !== '') $items[] = array('q' => $q, 'a' => $a);
+    }
+    return $items;
+}
+
+// 本文にもう書いてある質問は、もう一度出さない
+function kateblog_faq_html($post_id, $content) {
+    $body = preg_replace('/\s+/u', '', html_entity_decode(wp_strip_all_tags($content), ENT_QUOTES, 'UTF-8'));
+    $html = '';
+    foreach (kateblog_faq_items($post_id) as $item) {
+        if (mb_strpos($body, preg_replace('/\s+/u', '', $item['q'])) !== false) continue;
+        $html .= '<h3>' . esc_html($item['q']) . "</h3>\n<p>" . esc_html($item['a']) . "</p>\n";
+    }
+    if ($html === '') return '';
+    // 本文に「よくある質問」の見出しがある記事では、見出しの言葉を変える
+    $title = preg_match('/よくある質問[^<]*<\/h2>/u', $content) ? 'ほかによく聞かれること' : 'よくある質問';
+    return "\n<h2>{$title}</h2>\n" . $html;
+}
+
+function kateblog_salon_html() {
+    $d = get_option('kateblog_salon_display');
+    if (empty($d['name']) || empty($d['rows'])) return '';
+    $html = "\n<h2>お店の情報</h2>\n";
+    if (!empty($d['lead'])) $html .= '<p>' . esc_html($d['lead']) . "</p>\n";
+    $html .= "<table>\n<tr><th>店名</th><td>" . esc_html($d['name']) . "</td></tr>\n";
+    foreach ((array) $d['rows'] as $row) {
+        if (is_array($row) && count($row) === 2) {
+            $html .= '<tr><th>' . esc_html($row[0]) . '</th><td>' . esc_html($row[1]) . "</td></tr>\n";
         }
     }
+    return $html . "</table>\n";
+}
+
+add_filter('the_content', function($content) {
+    if (!is_singular('blog') || !in_the_loop() || !is_main_query()) return $content;
+    $id = get_the_ID();
+    $answer = trim((string) get_post_meta($id, '_kateblog_answer', true));
+    $faq = kateblog_faq_html($id, $content);
+    if ($answer === '' && $faq === '') return $content; // このプラグインで入れた記事だけ
+
+    $after = $faq . kateblog_salon_html();
+    // 「あわせて読みたい」の前に入れる。無い記事は最後に足す
+    $pos = preg_match('/(?:<p>\s*)?<!-- KATEBLOG_RELATED -->/u', $content, $m, PREG_OFFSET_CAPTURE) ? $m[0][1] : strlen($content);
+    $content = substr($content, 0, $pos) . $after . substr($content, $pos);
+
+    if ($answer !== '') {
+        $content = '<p class="kateblog-answer"><strong>先に答えから</strong><br>' . esc_html($answer) . "</p>\n" . $content;
+    }
+    return $content;
+}, 20);
+
+add_action('wp_head', function() {
+    if (!is_singular(array('post', 'blog'))) return;
+    $id = get_queried_object_id();
+    $items = kateblog_faq_items($id);
+    $answer = trim((string) get_post_meta($id, '_kateblog_answer', true));
+    if (!$items && $answer === '') return;
+
+    $data = array();
+    if ($items) {
+        $entities = array();
+        foreach ($items as $item) {
+            $entities[] = array(
+                '@type' => 'Question',
+                'name' => $item['q'],
+                'acceptedAnswer' => array('@type' => 'Answer', 'text' => $item['a']),
+            );
+        }
+        $data[] = array('@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => $entities);
+    }
+    $url = get_permalink($id);
+    $salon = get_option('kateblog_salon_display');
+    // #salon は、全ページに出ているお店の構造化データ（BeautySalon）の @id
+    $org = array(
+        '@type' => 'BeautySalon',
+        '@id' => home_url('/#salon'),
+        'name' => !empty($salon['name']) ? $salon['name'] : get_bloginfo('name'),
+        'url' => home_url('/'),
+    );
+    $data[] = array_filter(array(
+        '@context' => 'https://schema.org',
+        '@type' => 'BlogPosting',
+        '@id' => $url . '#article',
+        'mainEntityOfPage' => $url,
+        'headline' => wp_strip_all_tags(get_the_title($id)),
+        'description' => (string) get_post_meta($id, '_aioseo_description', true),
+        'image' => (string) get_the_post_thumbnail_url($id, 'full'),
+        'datePublished' => get_post_time('c', false, $id),
+        'dateModified' => get_post_modified_time('c', false, $id),
+        'inLanguage' => 'ja',
+        'author' => $org,
+        'publisher' => $org,
+    ));
+    foreach ($data as $d) {
+        echo '<script type="application/ld+json">' . wp_json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . "</script>\n";
+    }
 });
+
+// 記事の説明文。AIOSEO は本文の最初の数十文字を使っていたので、記事に付けた説明文に替える
+add_filter('aioseo_description', function($description) {
+    if (!is_singular('blog')) return $description;
+    $meta = trim((string) get_post_meta(get_queried_object_id(), '_aioseo_description', true));
+    return $meta !== '' ? $meta : $description;
+});
+
+// ========================================
+// 公開済みの記事を、GitHub の原稿で書き換える
+//   output/_update.json の "slugs" にある記事だけを、"version" ごとに1回ずつ書き換える。
+//   URL・公開日・画像はそのまま。書き換える前の内容は残し、管理画面から元に戻せる。
+//   {"version": "2027-01-05", "slugs": ["記事のスラッグ"], "new_images": ["画像も入れ替える記事"]}
+// ========================================
+define('KATEBLOG_UPDATES_PER_RUN', 10); // 1回に書き換える本数（残りは次の1時間に）
+
+function kateblog_find_post($slug) {
+    $found = get_posts(array(
+        'name'        => $slug,
+        'post_type'   => 'blog',
+        'post_status' => array('publish', 'future', 'draft', 'pending', 'private'),
+        'numberposts' => 1,
+    ));
+    return $found ? $found[0] : null;
+}
+
+function kateblog_apply_updates() {
+    $list = kateblog_fetch_json('output/_update.json');
+    if (empty($list['version']) || empty($list['slugs']) || !is_array($list['slugs'])) return array();
+    $version = (string) $list['version'];
+    if (get_option('kateblog_update_paused') === $version) return array(); // 元に戻したあとは、もう書き換えない
+
+    $log = array();
+    $count = 0;
+    foreach ($list['slugs'] as $slug) {
+        if ($count >= KATEBLOG_UPDATES_PER_RUN) break;
+        $post = kateblog_find_post($slug);
+        if (!$post || get_post_meta($post->ID, '_kateblog_updated_version', true) === $version) continue;
+
+        // うまくいかない記事が、ほかの記事の書き換えを止めないように、3回だめなら次の version まで飛ばす
+        $tries = get_post_meta($post->ID, '_kateblog_update_tries', true);
+        $tries = isset($tries[$version]) ? (int) $tries[$version] : 0;
+        if ($tries >= 3) continue;
+
+        $count++;
+        $new_images = isset($list['new_images']) && in_array($slug, (array) $list['new_images'], true);
+        $error = kateblog_update_article($post, $slug, $version, $new_images);
+        if ($error === '') {
+            delete_post_meta($post->ID, '_kateblog_update_tries');
+            $log[] = "🔄 {$slug} を書き換えました";
+        } else {
+            update_post_meta($post->ID, '_kateblog_update_tries', array($version => $tries + 1));
+            $log[] = "❌ {$slug} の書き換え → {$error}（" . ($tries + 1) . '回目）';
+        }
+    }
+    return $log;
+}
+
+// 1本を書き換える。成功なら空文字、だめなら理由を返す（その時は記事に触らない）
+function kateblog_update_article($post, $slug, $version, $new_images = false) {
+    $repo = get_option('kateblog_github_repo', 'tanukichiyamaguchi/KATEBLOG');
+    $branch = get_option('kateblog_github_branch', 'claude/blog-automation-system-YsyOB');
+    $html = kateblog_fetch_file_content("https://raw.githubusercontent.com/{$repo}/{$branch}/output/{$slug}.html");
+    $meta = $html ? kateblog_extract_meta($html) : array();
+    if (empty($meta['title']) || !isset($meta['slug']) || $meta['slug'] !== $slug) return '原稿を読めませんでした';
+
+    list($content, $jsonld) = kateblog_split_jsonld(kateblog_strip_meta($html));
+    if (mb_strlen(wp_strip_all_tags($content)) < 300) return '原稿が短すぎます';
+
+    // 画像の場所（%%IMAGE_1%% など）に、今の記事の画像を順番どおりに入れる
+    preg_match_all('/%%IMAGE_(\d+)%%/', $content, $holders);
+    preg_match_all('/<img[^>]+src=["\']([^"\']+)["\']/i', $post->post_content, $images);
+    $uploaded = array();
+    if (!$new_images && count($holders[1]) !== count($images[1])) {
+        return '画像の数が違います（原稿 ' . count($holders[1]) . '・今の記事 ' . count($images[1]) . '）';
+    }
+    foreach ($holders[1] as $i => $number) {
+        if ($new_images) {
+            $tmp = kateblog_download_github_image($slug, intval($number) - 1);
+            $att_id = $tmp ? kateblog_upload_image($tmp, $meta['title']) : null;
+            if ($tmp) @unlink($tmp);
+            if (!$att_id) {
+                foreach ($uploaded as $id) wp_delete_attachment($id, true);
+                return "画像{$number}を入れられませんでした";
+            }
+            $uploaded[] = $att_id;
+            $src = wp_get_attachment_url($att_id);
+        } else {
+            $src = $images[1][$i];
+        }
+        $content = str_replace("%%IMAGE_{$number}%%", $src, $content);
+    }
+
+    if (!get_post_meta($post->ID, '_kateblog_previous', true)) {
+        update_post_meta($post->ID, '_kateblog_previous', wp_slash(array(
+            'title'       => $post->post_title,
+            'content'     => $post->post_content,
+            'thumbnail'   => get_post_thumbnail_id($post->ID),
+            'answer'      => (string) get_post_meta($post->ID, '_kateblog_answer', true),
+            'faq'         => (string) get_post_meta($post->ID, '_kateblog_faq_jsonld', true),
+            'description' => (string) get_post_meta($post->ID, '_aioseo_description', true),
+        )));
+    }
+    $result = kateblog_write_post(array('ID' => $post->ID, 'post_title' => $meta['title'], 'post_content' => $content));
+    if (is_wp_error($result)) return $result->get_error_message();
+
+    if ($uploaded) set_post_thumbnail($post->ID, $uploaded[0]);
+    if (isset($meta['category'])) kateblog_set_category($post->ID, $meta['category']);
+    kateblog_save_article_meta($post->ID, $meta, $jsonld);
+    update_post_meta($post->ID, '_kateblog_updated_version', $version);
+    return '';
+}
+
+// 自分の原稿を書き込む時は、ボタンの飾り（style）が WordPress の自動の掃除で消えないようにする
+function kateblog_write_post($data) {
+    kses_remove_filters();
+    $result = empty($data['ID']) ? wp_insert_post(wp_slash($data), true) : wp_update_post(wp_slash($data), true);
+    kses_init();
+    return $result;
+}
+
+// 分類（まつ毛・眉毛・美容情報）を付ける。もう付いている記事はそのまま
+// （wp_insert_post の tax_input は、だれもログインしていない自動の取り込みでは無視される）
+function kateblog_set_category($post_id, $category_id) {
+    foreach (get_object_taxonomies('blog', 'names') as $taxonomy) {
+        if (strpos($taxonomy, 'cat') === false) continue;
+        if (!wp_get_object_terms($post_id, $taxonomy, array('fields' => 'ids'))) {
+            wp_set_object_terms($post_id, array((int) $category_id), $taxonomy);
+        }
+        return;
+    }
+}
+
+// 直前の書き換えを、すべての記事で元に戻す。戻した本数を返す
+function kateblog_restore_previous() {
+    $posts = get_posts(array('post_type' => 'blog', 'post_status' => 'any', 'numberposts' => -1, 'meta_key' => '_kateblog_previous'));
+    foreach ($posts as $post) {
+        $prev = get_post_meta($post->ID, '_kateblog_previous', true);
+        update_option('kateblog_update_paused', get_post_meta($post->ID, '_kateblog_updated_version', true), false);
+        kateblog_write_post(array('ID' => $post->ID, 'post_title' => $prev['title'], 'post_content' => $prev['content']));
+        if ($prev['thumbnail']) set_post_thumbnail($post->ID, $prev['thumbnail']);
+        update_post_meta($post->ID, '_kateblog_answer', wp_slash($prev['answer']));
+        update_post_meta($post->ID, '_kateblog_faq_jsonld', wp_slash($prev['faq']));
+        update_post_meta($post->ID, '_aioseo_description', wp_slash($prev['description']));
+        delete_post_meta($post->ID, '_kateblog_previous');
+        delete_post_meta($post->ID, '_kateblog_updated_version');
+    }
+    return count($posts);
+}
 
 // ========================================
 // CTAボタンの動的スタイル（本文の<style>はWPに除去されるため、ここで出力）
@@ -202,6 +468,9 @@ add_action('wp_head', function() {
     if (!is_singular(array('post', 'blog'))) return;
     ?>
 <style id="kateblog-cta-style">
+/* 記事のいちばん上に出す「先に答えから」 */
+.kateblog-answer{background:#fff8fa;border:1px solid #f3d6e0;border-radius:12px;padding:14px 16px;}
+.kateblog-answer strong{color:#c43f74;}
 .kateblog-cta-line,.kateblog-cta-booking{position:relative;overflow:hidden;border:0;box-sizing:border-box;max-width:100%;text-align:center;line-height:1.4;text-shadow:0 1px 1px rgba(0,0,0,.18);-webkit-tap-highlight-color:transparent;will-change:transform,box-shadow;transition:transform .12s ease,box-shadow .12s ease,filter .12s ease;}
 /* LINEボタンの公式アイコン（白・本文の<svg>はWPに除去されるためCSSで付与） */
 .kateblog-cta-line::before{content:"";flex:0 0 auto;width:22px;height:22px;margin-right:9px;background:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZmZmZiI+PHBhdGggZD0iTTE5LjM2NSA5Ljg2M2MuMzQ5IDAgLjYzLjI4NS42My42MzEgMCAuMzQ1LS4yODEuNjMtLjYzLjYzSDE3LjYxdjEuMTI1aDEuNzU1Yy4zNDkgMCAuNjMuMjgzLjYzLjYzIDAgLjM0NC0uMjgxLjYyOS0uNjMuNjI5aC0yLjM4NmMtLjM0NSAwLS42MjctLjI4NS0uNjI3LS42MjlWOC4xMDhjMC0uMzQ1LjI4Mi0uNjMuNjI3LS42M2gyLjM4NmMuMzQ5IDAgLjYzLjI4NS42My42MyAwIC4zNDktLjI4MS42My0uNjMuNjNIMTcuNjF2MS4xMjVoMS43NTV6bS0zLjg1NSAzLjAxNmMwIC4yNy0uMTc0LjUxLS40MzIuNTk2LS4wNjQuMDIxLS4xMzMuMDMxLS4xOTkuMDMxLS4yMTEgMC0uMzkxLS4wOS0uNTEtLjI1bC0yLjQ0My0zLjMxN3YyLjk0YzAgLjM0NC0uMjc5LjYyOS0uNjMxLjYyOS0uMzQ2IDAtLjYyNi0uMjg1LS42MjYtLjYyOVY4LjEwOGMwLS4yNy4xNzMtLjUxLjQzLS41OTUuMDYtLjAyMy4xMzYtLjAzMy4xOTQtLjAzMy4xOTUgMCAuMzc1LjEwNC40OTUuMjU0bDIuNDYyIDMuMzNWOC4xMDhjMC0uMzQ1LjI4Mi0uNjMuNjMtLjYzLjM0NSAwIC42My4yODUuNjMuNjN2NC43NzF6bS01Ljc0MSAwYzAgLjM0NC0uMjgyLjYyOS0uNjMxLjYyOS0uMzQ1IDAtLjYyNy0uMjg1LS42MjctLjYyOVY4LjEwOGMwLS4zNDUuMjgyLS42My42MjctLjYzLjM0OSAwIC42MzEuMjg1LjYzMS42M3Y0Ljc3MXptLTIuNDY2LjYyOUg0LjkxN2MtLjM0NSAwLS42My0uMjg1LS42My0uNjI5VjguMTA4YzAtLjM0NS4yODUtLjYzLjYzLS42My4zNDggMCAuNjMuMjg1LjYzLjYzdjQuMTQxaDEuNzU2Yy4zNDggMCAuNjI5LjI4My42MjkuNjMgMCAuMzQ0LS4yODEuNjI5LS42MjkuNjI5TTI0IDEwLjMxNEMyNCA0Ljk0MyAxOC42MTUuNTcyIDEyIC41NzJTMCA0Ljk0MyAwIDEwLjMxNGMwIDQuODExIDQuMjcgOC44NDIgMTAuMDM1IDkuNjA4LjM5MS4wODIuOTIzLjI1OCAxLjA1OC41OS4xMi4zMDEuMDc5Ljc2Ni4wMzggMS4wOGwtLjE2NCAxLjAyYy0uMDQ1LjMwMS0uMjQgMS4xODYgMS4wNDkuNjQ1IDEuMjkxLS41MzkgNi45MTYtNC4wNzggOS40MzYtNi45NzVDMjMuMTc2IDE0LjM5MyAyNCAxMi40NTggMjQgMTAuMzE0Ii8+PC9zdmc+") center/contain no-repeat;}
@@ -256,12 +525,33 @@ function kateblog_extract_meta($html) {
     if (preg_match('/<!--\s*KEYWORD:\s*(.+?)\s*-->/', $html, $m)) $meta['keyword'] = $m[1];
     if (preg_match('/<!--\s*CATEGORY:\s*(\d+)\s*-->/', $html, $m)) $meta['category'] = intval($m[1]);
     if (preg_match('/<!--\s*SLUG:\s*(.+?)\s*-->/', $html, $m)) $meta['slug'] = $m[1];
+    if (preg_match('/<!--\s*ANSWER:\s*(.+?)\s*-->/', $html, $m)) $meta['answer'] = $m[1];
     return $meta;
+}
+
+// 本文と FAQ の構造化データ（JSON-LD）を分ける。戻り値は array(本文, JSON-LD)
+function kateblog_split_jsonld($content) {
+    $pattern = '/<script\s+type=["\']application\/ld\+json["\']>([\s\S]*?)<\/script>/i';
+    $jsonld = preg_match($pattern, $content, $m) ? trim($m[1]) : '';
+    return array(trim(preg_replace($pattern, '', $content)), $jsonld);
+}
+
+// 記事に付ける情報（説明文・先に出す答え・よくある質問）を保存する
+function kateblog_save_article_meta($post_id, $meta, $jsonld) {
+    if (!empty($meta['description'])) {
+        update_post_meta($post_id, '_aioseo_description', wp_slash($meta['description']));
+    }
+    if (!empty($meta['answer'])) {
+        update_post_meta($post_id, '_kateblog_answer', wp_slash($meta['answer']));
+    }
+    if ($jsonld !== '') {
+        update_post_meta($post_id, '_kateblog_faq_jsonld', wp_slash($jsonld));
+    }
 }
 
 // メタコメントを本文から除去
 function kateblog_strip_meta($html) {
-    return trim(preg_replace('/<!--\s*(TITLE|META|KEYWORD|CATEGORY|SLUG):\s*.+?\s*-->\n?/', '', $html));
+    return trim(preg_replace('/<!--\s*(TITLE|META|KEYWORD|CATEGORY|SLUG|ANSWER|IMG_\w+):\s*.+?\s*-->\n?/', '', $html));
 }
 
 // GitHubからファイル一覧を取得
@@ -367,7 +657,7 @@ function kateblog_generate_image($heading, $article_title) {
 
         // サロン名
         $salon_size = 18;
-        $salon = 'KATEstageLASH蒲田西口店';
+        $salon = 'ケイトステージラッシュ蒲田西口店';
         $bbox = imagettfbbox($salon_size, 0, $font, $salon);
         $salon_width = $bbox[2] - $bbox[0];
         imagettftext($img, $salon_size, 0, ($width - $salon_width) / 2, $start_y + $total_height + 80, $white, $font, $salon);
@@ -481,7 +771,8 @@ function kateblog_import_article($download_url, $publish_date = '', $publish_tim
     $meta = kateblog_extract_meta($html);
     if (empty($meta['title'])) return array('error' => 'タイトルが見つかりません');
 
-    $content = kateblog_strip_meta($html);
+    // scriptタグはWPが取り除いて中身が文字で残るので、先に分けておく
+    list($content, $jsonld) = kateblog_split_jsonld(kateblog_strip_meta($html));
     $slug = isset($meta['slug']) ? $meta['slug'] : '';
 
     // GitHubから事前生成済みの画像をダウンロードして置換
@@ -542,30 +833,13 @@ function kateblog_import_article($download_url, $publish_date = '', $publish_tim
         'post_name'    => isset($meta['slug']) ? $meta['slug'] : '',
     );
 
-    // カスタム投稿タイプのカテゴリタクソノミーを自動検出して設定
-    if (isset($meta['category'])) {
-        $taxonomies = get_object_taxonomies('blog', 'names');
-        $cat_taxonomy = '';
-        foreach ($taxonomies as $tax) {
-            if (strpos($tax, 'categor') !== false || strpos($tax, 'cat') !== false) {
-                $cat_taxonomy = $tax;
-                break;
-            }
-        }
-        if ($cat_taxonomy) {
-            $post_data['tax_input'] = array(
-                $cat_taxonomy => array(intval($meta['category'])),
-            );
-        }
-    }
-
     if ($publish_date) {
         $datetime = $publish_date . ' ' . $publish_time . ':00';
         $post_data['post_date'] = $datetime;
         $post_data['post_status'] = 'future';
     }
 
-    $post_id = wp_insert_post($post_data);
+    $post_id = kateblog_write_post($post_data);
     if (is_wp_error($post_id)) {
         return array('error' => $post_id->get_error_message());
     }
@@ -575,23 +849,13 @@ function kateblog_import_article($download_url, $publish_date = '', $publish_tim
         set_post_thumbnail($post_id, $featured_image_id);
     }
 
-    // AIOSEO メタ設定
-    if (!empty($meta['description'])) {
-        update_post_meta($post_id, '_aioseo_description', $meta['description']);
-    }
+    if (isset($meta['category'])) kateblog_set_category($post_id, $meta['category']);
+    kateblog_save_article_meta($post_id, $meta, $jsonld);
     if (!empty($meta['keyword'])) {
         update_post_meta($post_id, '_aioseo_keyphrases', json_encode(array(
             'focus' => array('keyphrase' => $meta['keyword'], 'score' => 0),
             'additional' => array(),
         )));
-    }
-
-    // FAQ JSON-LDを本文から抽出してメタに保存（scriptタグはWPが除去するため）
-    if (preg_match('/<script\s+type=["\']application\/ld\+json["\']>([\s\S]*?)<\/script>/i', $content, $jsonld_match)) {
-        update_post_meta($post_id, '_kateblog_faq_jsonld', $jsonld_match[1]);
-        // 本文からscriptタグ部分を除去（WPが除去してテキスト表示される問題を防止）
-        $content_clean = preg_replace('/<script\s+type=["\']application\/ld\+json["\']>[\s\S]*?<\/script>/i', '', $content);
-        wp_update_post(array('ID' => $post_id, 'post_content' => trim($content_clean)));
     }
 
     // 投稿タイプが正しく設定されたか確認
@@ -627,6 +891,10 @@ function kateblog_render_page() {
         if ($_POST['kateblog_action'] === 'run_auto_import') {
             kateblog_auto_import();
             $message = '<div class="notice notice-success"><p>✅ 自動インポートを実行しました。下のログを確認してください。</p></div>';
+        }
+        if ($_POST['kateblog_action'] === 'restore_previous') {
+            $restored = kateblog_restore_previous();
+            $message = '<div class="notice notice-success"><p>✅ ' . intval($restored) . '本を、書き換える前の内容に戻しました。</p></div>';
         }
         if ($_POST['kateblog_action'] === 'clean_and_import') {
             // 「投稿」と「ブログ」の両方から既存記事を全て削除してからインポート
@@ -726,6 +994,20 @@ function kateblog_render_page() {
             <input type="hidden" name="kateblog_action" value="run_auto_import">
             <button type="submit" class="button button-primary">今すぐ自動インポートを実行</button>
         </form>
+        <?php
+        $update_list = kateblog_fetch_json('output/_update.json');
+        $restorable = count(get_posts(array('post_type' => 'blog', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => '_kateblog_previous')));
+        ?>
+        <h3>公開済みの記事の書き換え</h3>
+        <p>GitHubの <code>output/_update.json</code> に書いた記事を、1時間に<?php echo KATEBLOG_UPDATES_PER_RUN; ?>本ずつ書き換えます（URL・公開日・画像はそのまま）。<br>
+        今の指示: <?php echo $update_list && !empty($update_list['slugs']) ? esc_html($update_list['version']) . '（' . count($update_list['slugs']) . '本）' : 'なし'; ?>／書き換え済みで、元に戻せる記事: <?php echo intval($restorable); ?>本</p>
+        <?php if ($restorable): ?>
+        <form method="post" style="margin-bottom:20px;">
+            <?php wp_nonce_field('kateblog_action'); ?>
+            <input type="hidden" name="kateblog_action" value="restore_previous">
+            <button type="submit" class="button">書き換える前の内容に戻す</button>
+        </form>
+        <?php endif; ?>
         <form method="post" style="margin-bottom:20px;">
             <?php wp_nonce_field('kateblog_action'); ?>
             <input type="hidden" name="kateblog_action" value="clean_and_import">

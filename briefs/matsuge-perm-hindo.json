@@ -9,7 +9,7 @@
   "categoryId": 26,
   "slug": "matsuge-perm-hindo",
   "title": "まつ毛パーマの理想の頻度｜かけすぎを防ぐ目安",
-  "metaDescription": "まつ毛パーマの頻度はどのくらいが理想？かけすぎを防ぐ目安と毛周期の関係、自まつ毛をいたわる間隔の空け方まで、蒲田のKATEstageLASH蒲田西口店がやさしく解説します。",
+  "metaDescription": "まつ毛パーマの頻度はどのくらいが理想？かけすぎを防ぐ目安と毛周期の関係、自まつ毛をいたわる間隔の空け方まで、蒲田のケイトステージラッシュ蒲田西口店がやさしく解説します。",
   "pasona": {
     "problem": "まつ毛パーマをどのくらいの頻度でかけるのが良いか迷う",
     "affinity": "かけすぎが心配というご相談が多い・気に入って早めにかけ直してしまう",
@@ -23,7 +23,7 @@
     { "heading": "「かけすぎが心配…」というご相談、よくいただきます", "pasonaStep": "A", "h3Headings": [], "keyPoints": ["早めにかけ直してしまう", "かけすぎで傷むのが不安", "まず状態を見て頻度を提案"] },
     { "heading": "理想の頻度の目安と毛周期の関係", "pasonaStep": "S", "h3Headings": [], "keyPoints": ["毛周期は約3〜4か月", "根元のズレが見直しのサイン", "日数より自まつ毛の状態で決める"] },
     { "heading": "かけすぎを防ぎ、自まつ毛をいたわるコツ", "pasonaStep": "S", "h3Headings": [], "keyPoints": ["間隔を詰めすぎない", "まつ毛美容液で土台を整える", "目元をこすらない", "気になる前に相談する"] },
-    { "heading": "KATEstageLASH蒲田西口店のまつ毛パーマの特徴", "pasonaStep": "A", "h3Headings": [], "keyPoints": ["自まつ毛の状態を見て頻度を提案", "無理のない間隔をご案内", "ホームケアまでサポート"] }
+    { "heading": "ケイトステージラッシュ蒲田西口店のまつ毛パーマの特徴", "pasonaStep": "A", "h3Headings": [], "keyPoints": ["自まつ毛の状態を見て頻度を提案", "無理のない間隔をご案内", "ホームケアまでサポート"] }
   ],
   "imagePrompts": {
     "style": "soft pastel tones, bright and clean Japanese beauty salon",
@@ -32,7 +32,7 @@
     "3": "cards: 毛周期で頻度を考える3つの視点",
     "4": "steps: かけすぎを防ぐ4つの習慣",
     "5": "checklist: 間隔を見直したい方の特徴",
-    "6": "cards: KATEstageLASH蒲田西口店の特徴"
+    "6": "cards: ケイトステージラッシュ蒲田西口店の特徴"
   },
   "faqTopics": [
     "まつ毛パーマはどのくらいの頻度でかけるのが理想ですか？",
