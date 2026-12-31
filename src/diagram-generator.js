@@ -275,7 +275,7 @@ function coverSVG(spec) {
   <rect x="${cardX + 12}" y="${cardY + 12}" width="${cardW - 24}" height="${cardH - 24}" rx="20" fill="none" stroke="${ACCENT}" stroke-width="2.5" stroke-dasharray="2 10" stroke-linecap="round" opacity="0.7" filter="url(#rough)"/>
   ${titleLines}
 
-  <text x="${W / 2}" y="${cardY + cardH + 44}" font-family="${font()}" font-size="24" fill="#8a6f57" text-anchor="middle">まつ毛パーマ専門サロン｜蒲田駅西口</text>
+  <text x="${W / 2}" y="${cardY + cardH + 44}" font-family="${font()}" font-size="24" fill="#8a6f57" text-anchor="middle">まつ毛パーマと眉毛の専門サロン｜蒲田駅西口</text>
 </svg>`;
 }
 
